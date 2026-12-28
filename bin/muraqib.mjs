@@ -14,6 +14,7 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync } from 
 import { join, dirname, relative, resolve, posix } from "node:path";
 import { fileURLToPath } from "node:url";
 import { findTimeoutBudgetProblems } from "../scripts/check-timeout-budget.mjs";
+import { inspectRunners } from "../scripts/check-runner-pin.mjs";
 import { findSilentAlertingProblems, readWorkflows } from "../scripts/check-alerting-not-silent.mjs";
 
 const PACKAGE_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -66,16 +67,23 @@ export function findInstalledWorkflow(workflowsDir, workflowName, readDir = read
   for (const entry of readDir(workflowsDir)) {
     if (!entry.endsWith(".yml") && !entry.endsWith(".yaml")) continue;
     const source = readFile(join(workflowsDir, entry), "utf8");
-    const declared = /^name:\s*(.+?)\s*$/m.exec(source);
-    if (declared && declared[1].replace(/^["']|["']$/g, "") === workflowName) return entry;
+    if (declaredWorkflowName(source) === workflowName) return entry;
   }
   return null;
 }
 
-/** The `name:` each shipped workflow declares, used for the check above. */
+/**
+ * The `name:` each shipped workflow declares, used for the check above.
+ * Read line by line: an earlier regex with a lazy group followed by optional whitespace backtracked polynomially on a line of
+ * many spaces (CodeQL js/polynomial-redos), and its whitespace could also run across a line break.
+ */
 export function declaredWorkflowName(source) {
-  const match = /^name:\s*(.+?)\s*$/m.exec(source);
-  return match ? match[1].replace(/^["']|["']$/g, "") : null;
+  for (const line of String(source).split("\n")) {
+    if (!line.startsWith("name:")) continue;
+    const value = line.slice("name:".length).trim();
+    if (value) return value.replace(/^["']|["']$/g, "");
+  }
+  return null;
 }
 
 /** Files GitHub insists live at the repo root, whatever else you do. */
@@ -343,6 +351,21 @@ function doctor(args) {
     }
   }
 
+  if (workflow) {
+    const runner = inspectRunners(readFileSync(workflow.path, "utf8"), { workflowPath: workflow.relative });
+    if (runner.problems.length === 0 && runner.installingJobs > 0) {
+      passed.push(
+        "Every browser install this check could see runs on a pinned runner, so GitHub moving ubuntu-latest cannot end the nightly at the install step."
+      );
+    }
+    for (const problem of runner.problems) {
+      problems.push({
+        title: "The machine under the nightly can change without you choosing it",
+        detail: `${problem.label}: ${problem.message}`,
+      });
+    }
+  }
+
   // Every workflow in the repo, not only Muraqib's own. A rollback alert or a
   // deploy notification that quietly skips itself leaves the same hole, and
   // whoever runs this would rather hear about all of them at once.
@@ -379,7 +402,7 @@ function doctor(args) {
 
   if (problems.length > 0) {
     console.log("");
-    console.log(`${problems.length} problem(s). Each one means a night where your app is not checked and you are not told.`);
+    console.log(`${problems.length} problem(s). Each one is a way for a night to pass with your app unchecked and nobody told.`);
     process.exitCode = 1;
   }
 }

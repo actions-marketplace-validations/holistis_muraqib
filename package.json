@@ -1,6 +1,6 @@
 {
   "name": "muraqib",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "description": "Nightly Playwright QA that tells you when it stops watching. Claude opens the fix PR, a watchdog catches the nights nothing reported at all.",
   "license": "MIT",
   "author": "Abdellah Ouadoudi",
@@ -16,8 +16,9 @@
     "check:required-checks": "node scripts/check-required-check-not-skippable.mjs",
     "test:scripts": "node --test scripts/*.test.mjs bin/*.test.mjs",
     "check:timeout-budget": "node scripts/check-timeout-budget.mjs",
+    "check:runner-pin": "node scripts/check-runner-pin.mjs",
     "watchdog": "node scripts/watchdog.mjs",
-    "check:all": "npm run test:scripts && npm run check:workflows && npm run check:required-checks && npm run check:timeout-budget && npm run check:alerting",
+    "check:all": "npm run test:scripts && npm run check:workflows && npm run check:required-checks && npm run check:timeout-budget && npm run check:runner-pin && npm run check:alerting",
     "check:alerting": "node scripts/check-alerting-not-silent.mjs",
     "mutation-test": "node scripts/mutation-test.mjs"
   },
@@ -25,10 +26,10 @@
     "yaml": "^2.5.0"
   },
   "devDependencies": {
-    "@playwright/test": "^1.44.0",
-    "dotenv": "^16.4.5",
+    "@playwright/test": "^1.64.1",
+    "dotenv": "^18.0.9",
     "ts-node": "^10.9.2",
-    "typescript": "^5.4.5"
+    "typescript": "^6.0.3"
   },
   "bin": {
     "muraqib": "./bin/muraqib.mjs"

@@ -24,8 +24,8 @@ jobs:
   check-workflows:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "20"
       - run: npm ci
@@ -33,6 +33,7 @@ jobs:
       - run: npm run check:workflows
       - run: npm run check:required-checks
       - run: npm run check:timeout-budget
+      - run: npm run check:runner-pin
       - run: npm run check:alerting
 
   # Runs the published Action against this repo, using the copy in this branch
@@ -42,7 +43,7 @@ jobs:
   action-works:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./
         with:
           dir: "."
